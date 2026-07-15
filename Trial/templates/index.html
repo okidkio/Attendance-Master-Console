@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Console - Attendance Monitoring</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+        .form-control, input {
+            color: #ffffff !important;
+            background-color: #0b132b !important;
+        }
+        body { 
+            background-color: #0b132b; 
+            color: #ffffff; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        }
+        .console-header { 
+            padding: 25px 0; 
+            border-bottom: 1px solid #1c2541; 
+        }
+        .filter-card { 
+            background-color: #1c2541; 
+            border: 1px solid #3a506b; 
+            border-radius: 8px; 
+            padding: 20px; 
+            margin-top: 25px; 
+        }
+        .form-label { 
+            font-size: 0.75rem; 
+            font-weight: bold; 
+            color: #a5a5a5; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+        }
+        .text-muted {
+            color: #a5a5a5 !important;
+        }
+        /* .form-control { 
+            background-color: #0b132b; 
+            border: 1px solid #3a506b; 
+            color: #ffffff !important; 
+        } */
+         .form-control, .form-select { 
+            background-color: #0b132b !important; 
+            border: 1px solid #3a506b !important; 
+            color: #ffffff !important; 
+        }
+        
+        /* Fixes the dark arrow indicator icon for Bootstrap 5 selects */
+        .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        }
+        .form-control:focus { 
+            background-color: #0b132b; 
+            color: white; 
+            border-color: #007bff; 
+            box-shadow: none; 
+        }
+        .btn-filter { 
+            background-color: #007bff; 
+            color: white; 
+            font-weight: 600; 
+            height: 38px;
+            width: 100%;
+        }
+        .btn-filter:hover { background-color: #0056b3; color: white; }
+        .btn-excel { background-color: #198754; color: white; font-weight: 600; }
+        .btn-excel:hover { background-color: #146c43; color: white; }
+        
+        .table-container {
+            background-color: #1c2541;
+            border: 1px solid #3a506b;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+        .custom-table {
+            color: #ffffff !important;
+            margin-bottom: 0;
+        }
+        .custom-table thead th {
+            background-color: #0b132b !important;
+            color: #a5a5a5 !important;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid #3a506b;
+            padding: 12px;
+        }
+        .custom-table tbody td {
+            background-color: #1c2541 !important;
+            color: #ffffff !important;
+            border-bottom: 1px solid #3a506b;
+            padding: 12px;
+            vertical-align: middle;
+        }
+        .error-box {
+            background-color: #dc354522;
+            border: 1px solid #dc3545;
+            color: #ea868f;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid px-5">
+    <div class="d-flex justify-content-between align-items-center console-header">
+        <div>
+            <h2 class="fw-bold m-0">Master Console</h2>
+            <p class="text-muted small mb-0">Attendance Monitoring & Verification System</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" form="filterForm" name="export" value="excel" class="btn btn-excel px-4">Export Excel</button>
+            <a href="/logout" class="btn btn-outline-secondary btn-sm d-flex align-items-center">Logout</a>
+        </div>
+    </div>
+
+    <!-- Filter Console Form -->
+    <div class="filter-card">
+        <form id="filterForm" method="GET" action="/" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">From Date</label>
+                <input type="date" name="from_date" class="form-control" value="{{ from_date }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Date</label>
+                <input type="date" name="to_date" class="form-control" value="{{ to_date }}">
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label">Department</label>
+                <select name="department_id" class="form-select">
+                    <option value="0">-- All Departments --</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept[0] }}" {% if selected_dept == dept[0] %}selected{% endif %}>
+                            {{ dept[1] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Designation</label>
+                <select name="designation_id" class="form-select">
+                    <option value="0">-- All Designations --</option>
+                    {% for dsgn in designations %}
+                        <option value="{{ dsgn[0] }}" {% if selected_desig == dsgn[0] %}selected{% endif %}>
+                            {{ dsgn[1] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-filter rounded w-100">Apply Filters</button>
+            </div>
+        </form>
+    </div>
+
+
+    {% if error_message %}
+    <div class="error-box">
+        <strong>Notice:</strong> {{ error_message }}
+    </div>
+    {% endif %}
+
+    <!-- Results Table Block -->
+    {% if results %}
+    <div class="table-container shadow">
+        <h4 class="mb-3 fw-semibold text-muted" style="font-size: 1.1rem;">Attendance Logs</h4>
+        <div class="table-responsive">
+            <table class="table custom-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Emp No</th>
+                        <th>Name</th>
+                        <th>Division</th>
+                        <th>Department</th>
+                        <th>Designation</th>
+                        <th>In Time</th>
+                        <th>Out Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in results %}
+                    <tr>
+                        <td>{{ record.AttendanceDate }}</td>
+                        <td>{{ record.EmployeeCode }}</td>
+                        <td>{{ record.FullName }}</td>
+                        <td>{{ record.DivisionName if record.DivisionName else '-' }}</td>
+                        <td>{{ record.DepartmentName if record.DepartmentName else '-' }}</td>
+                        <td>{{ record.DesignationName if record.DesignationName else '-' }}</td>
+                        <td>{{ record.InTime }}</td>
+                        <td>{{ record.OutTime }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
+<!--This is the index.html old wokring part with only from and to date-->
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Console - Attendance Monitoring</title>
+    #Bootstrap 5 CSS
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+        .form-control, input {
+            color: #ffffff !important;
+            background-color: #0b132b !important;
+        }
+        body { 
+            background-color: #0b132b; 
+            color: #ffffff; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        }
+        .console-header { 
+            padding: 25px 0; 
+            border-bottom: 1px solid #1c2541; 
+        }
+        .filter-card { 
+            background-color: #1c2541; 
+            border: 1px solid #3a506b; 
+            border-radius: 8px; 
+            padding: 20px; 
+            margin-top: 25px; 
+        }
+        .form-label { 
+            font-size: 0.75rem; 
+            font-weight: bold; 
+            color: #a5a5a5; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+        }
+        .text-muted {
+            color: #a5a5a5 !important;
+        }
+        .form-control { 
+            background-color: #0b132b; 
+            border: 1px solid #3a506b; 
+            color: #ffffff !important; 
+        }
+        .form-control:focus { 
+            background-color: #0b132b; 
+            color: white; 
+            border-color: #007bff; 
+            box-shadow: none; 
+        }
+        .btn-filter { 
+            background-color: #007bff; 
+            color: white; 
+            font-weight: 600; 
+            height: 38px;
+            width: 100%;
+        }
+        .btn-filter:hover { background-color: #0056b3; color: white; }
+        .btn-excel { background-color: #198754; color: white; font-weight: 600; }
+        .btn-excel:hover { background-color: #146c43; color: white; }
+        
+        .table-container {
+            background-color: #1c2541;
+            border: 1px solid #3a506b;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+        .custom-table {
+            color: #ffffff !important;
+            margin-bottom: 0;
+        }
+        .custom-table thead th {
+            background-color: #0b132b !important;
+            color: #a5a5a5 !important;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid #3a506b;
+            padding: 12px;
+        }
+        .custom-table tbody td {
+            background-color: #1c2541 !important;
+            color: #ffffff !important;
+            border-bottom: 1px solid #3a506b;
+            padding: 12px;
+            vertical-align: middle;
+        }
+        .error-box {
+            background-color: #dc354522;
+            border: 1px solid #dc3545;
+            color: #ea868f;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid px-5">
+    <div class="d-flex justify-content-between align-items-center console-header">
+        <div>
+            <h2 class="fw-bold m-0">Master Console</h2>
+            <p class="text-muted small mb-0">Attendance Monitoring & Verification System</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" form="filterForm" name="export" value="excel" class="btn btn-excel px-4">Export Excel</button>
+            <a href="/logout" class="btn btn-outline-secondary btn-sm d-flex align-items-center">Logout</a>
+        </div>
+    </div>
+
+    #Filter Console Form
+    <div class="filter-card">
+        <form id="filterForm" method="GET" action="/" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">From Date</label>
+                <input type="date" name="from_date" class="form-control" value="{{ from_date }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">To Date</label>
+                <input type="date" name="to_date" class="form-control" value="{{ to_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-filter rounded">Apply Filters</button>
+            </div>
+        </form>
+    </div>
+
+    {% if error_message %}
+    <div class="error-box">
+        <strong>Notice:</strong> {{ error_message }}
+    </div>
+    {% endif %}
+
+    # Results Table Block
+    {% if results %}
+    <div class="table-container shadow">
+        <h4 class="mb-3 fw-semibold text-muted" style="font-size: 1.1rem;">Attendance Logs</h4>
+        <div class="table-responsive">
+            <table class="table custom-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Emp No</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Designation</th>
+                        <th>In Time</th>
+                        <th>Out Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in results %}
+                    <tr>
+                        <td>{{ record.AttendanceDate }}</td>
+                        <td>{{ record.EmployeeCode }}</td>
+                        <td>{{ record.FullName }}</td>
+                        <td>{{ record.DepartmentName if record.DepartmentName else '-' }}</td>
+                        <td>{{ record.DesignationName if record.DesignationName else '-' }}</td>
+                        <td>{{ record.InTime }}</td>
+                        <td>{{ record.OutTime }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> -->
